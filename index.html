@@ -15,25 +15,105 @@
       <!-- Formulário para adicionar tarefa -->
       <div class="flex gap-2 mb-6">
         <input
+          id="task-input"
           type="text"
           placeholder="Nova tarefa..."
           class="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <button class="bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+        <button
+          id="add-btn"
+          class="bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+        >
           Adicionar
         </button>
       </div>
 
       <!-- Lista de tarefas -->
-      <ul class="space-y-2">
-        <li class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50">
-          <input type="checkbox" class="w-4 h-4 accent-blue-500" />
-          <span class="text-sm text-gray-700 flex-1">Exemplo de tarefa</span>
-          <button class="text-gray-400 hover:text-red-500 text-xs transition-colors">Remover</button>
-        </li>
-      </ul>
+      <ul id="task-list" class="space-y-2"></ul>
 
     </div>
+
+    <script>
+      // Selecionamos os elementos do HTML que vamos usar no JS
+      const input   = document.getElementById('task-input');
+      const addBtn  = document.getElementById('add-btn');
+      const taskList = document.getElementById('task-list');
+
+      // --------------------------------------------------
+      // FUNÇÃO: addTask
+      // Responsabilidade: ler o valor do input e criar um
+      // novo item na lista, se o texto não estiver vazio.
+      // --------------------------------------------------
+      function addTask() {
+        const text = input.value.trim();
+
+        if (text === '') return; // Interrompe se estiver vazio
+
+        const li = createTaskElement(text);
+        taskList.appendChild(li);
+
+        input.value = ''; // Limpa o campo após adicionar
+        input.focus();    // Devolve o foco pro input
+      }
+
+      // --------------------------------------------------
+      // FUNÇÃO: createTaskElement
+      // Responsabilidade: construir e retornar o elemento
+      // <li> completo de uma tarefa (checkbox + texto + botão).
+      // Recebe: text (string) — o texto da tarefa
+      // Retorna: o elemento <li> pronto para ser inserido
+      // --------------------------------------------------
+      function createTaskElement(text) {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'w-4 h-4 accent-blue-500';
+
+        const span = document.createElement('span');
+        span.textContent = text;
+        span.className = 'text-sm text-gray-700 flex-1';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.textContent = 'Remover';
+        removeBtn.className = 'text-gray-400 hover:text-red-500 text-xs transition-colors';
+
+        // Evento: marcar/desmarcar como concluída
+        checkbox.addEventListener('change', function () {
+          if (checkbox.checked) {
+            span.classList.add('line-through', 'text-gray-400');
+          } else {
+            span.classList.remove('line-through', 'text-gray-400');
+          }
+        });
+
+        // Evento: remover a tarefa da lista
+        removeBtn.addEventListener('click', function () {
+          li.remove();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(removeBtn);
+
+        return li;
+      }
+
+      // --------------------------------------------------
+      // EVENTOS: o que dispara as ações
+      // --------------------------------------------------
+
+      // Clique no botão "Adicionar"
+      addBtn.addEventListener('click', addTask);
+
+      // Pressionar Enter dentro do input
+      input.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          addTask();
+        }
+      });
+    </script>
 
   </body>
 </html>
