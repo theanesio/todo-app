@@ -10,10 +10,14 @@
 
     <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-6">
 
-      <h1 class="text-2xl font-bold text-gray-800 mb-6">Minhas Tarefas</h1>
+      <!-- Cabeçalho com título e contador -->
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Minhas Tarefas</h1>
+        <span id="counter" class="text-sm text-gray-400"></span>
+      </div>
 
       <!-- Formulário para adicionar tarefa -->
-      <div class="flex gap-2 mb-6">
+      <div class="flex gap-2 mb-4">
         <input
           id="task-input"
           type="text"
@@ -28,6 +32,13 @@
         </button>
       </div>
 
+      <!-- Botões de filtro -->
+      <div id="filter-bar" class="flex gap-2 mb-4">
+        <button data-filter="all"       class="filter-btn">Todas</button>
+        <button data-filter="pending"   class="filter-btn">Pendentes</button>
+        <button data-filter="completed" class="filter-btn">Concluídas</button>
+      </div>
+
       <!-- Lista de tarefas -->
       <ul id="task-list" class="space-y-2"></ul>
 
@@ -37,50 +48,84 @@
       const input    = document.getElementById('task-input');
       const addBtn   = document.getElementById('add-btn');
       const taskList = document.getElementById('task-list');
+      const counter  = document.getElementById('counter');
+      const filterBar = document.getElementById('filter-bar');
+
+      let tasks         = loadTasks();
+      let currentFilter = 'all'; // estado do filtro ativo
 
       // --------------------------------------------------
-      // FONTE DA VERDADE: array de tarefas em memória
-      // Cada tarefa é um objeto: { text: string, done: boolean }
+      // ESTILOS DOS BOTÕES DE FILTRO
+      // Duas strings de classes: uma para ativo, outra para inativo.
       // --------------------------------------------------
-      let tasks = loadTasks();
+      const FILTER_ACTIVE   = 'text-sm px-3 py-1 rounded-full bg-blue-500 text-white font-medium transition-colors';
+      const FILTER_INACTIVE = 'text-sm px-3 py-1 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors';
 
-      // --------------------------------------------------
-      // FUNÇÃO: loadTasks
-      // Lê o array de tarefas salvo no localStorage.
-      // Se não existir nada ainda, retorna um array vazio.
-      // --------------------------------------------------
       function loadTasks() {
         const saved = localStorage.getItem('tasks');
         return saved ? JSON.parse(saved) : [];
       }
 
-      // --------------------------------------------------
-      // FUNÇÃO: saveTasks
-      // Converte o array `tasks` para texto JSON e salva
-      // no localStorage sob a chave 'tasks'.
-      // --------------------------------------------------
       function saveTasks() {
         localStorage.setItem('tasks', JSON.stringify(tasks));
       }
 
       // --------------------------------------------------
-      // FUNÇÃO: renderTasks
-      // Apaga a lista visível e redesenha do zero a partir
-      // do array `tasks`. Chamada sempre que algo muda.
+      // FUNÇÃO: getFilteredTasks
+      // Retorna um subconjunto do array `tasks` de acordo
+      // com o filtro ativo, usando Array.filter().
       // --------------------------------------------------
-      function renderTasks() {
-        taskList.innerHTML = '';
-        tasks.forEach(function (task, index) {
-          const li = createTaskElement(task, index);
-          taskList.appendChild(li);
+      function getFilteredTasks() {
+        if (currentFilter === 'pending')   return tasks.filter(function (t) { return !t.done; });
+        if (currentFilter === 'completed') return tasks.filter(function (t) { return t.done; });
+        return tasks; // 'all'
+      }
+
+      // --------------------------------------------------
+      // FUNÇÃO: updateCounter
+      // Calcula quantas tarefas estão concluídas e atualiza
+      // o texto do contador. Usa Array.filter() para contar.
+      // --------------------------------------------------
+      function updateCounter() {
+        const done  = tasks.filter(function (t) { return t.done; }).length;
+        const total = tasks.length;
+        counter.textContent = total === 0 ? '' : done + ' de ' + total + ' concluída' + (total > 1 ? 's' : '');
+      }
+
+      // --------------------------------------------------
+      // FUNÇÃO: updateFilterButtons
+      // Percorre os botões de filtro e aplica a classe
+      // ativa no botão cujo data-filter == currentFilter.
+      // --------------------------------------------------
+      function updateFilterButtons() {
+        const buttons = filterBar.querySelectorAll('.filter-btn');
+        buttons.forEach(function (btn) {
+          const isActive = btn.dataset.filter === currentFilter;
+          btn.className = isActive ? FILTER_ACTIVE : FILTER_INACTIVE;
         });
       }
 
       // --------------------------------------------------
-      // FUNÇÃO: addTask
-      // Cria um objeto de tarefa, adiciona ao array,
-      // salva e redesenha a lista.
+      // FUNÇÃO: renderTasks
+      // Redesenha a lista com as tarefas filtradas.
+      // O índice passado para createTaskElement é sempre
+      // o índice real no array `tasks` (não no filtrado).
       // --------------------------------------------------
+      function renderTasks() {
+        taskList.innerHTML = '';
+
+        const filtered = getFilteredTasks();
+
+        filtered.forEach(function (task) {
+          const realIndex = tasks.indexOf(task);
+          const li = createTaskElement(task, realIndex);
+          taskList.appendChild(li);
+        });
+
+        updateCounter();
+        updateFilterButtons();
+      }
+
       function addTask() {
         const text = input.value.trim();
         if (text === '') return;
@@ -93,11 +138,6 @@
         input.focus();
       }
 
-      // --------------------------------------------------
-      // FUNÇÃO: createTaskElement
-      // Constrói o <li> de uma tarefa usando os dados do
-      // objeto `task` e seu `index` dentro do array.
-      // --------------------------------------------------
       function createTaskElement(task, index) {
         const li = document.createElement('li');
         li.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50';
@@ -115,14 +155,12 @@
         removeBtn.textContent = 'Remover';
         removeBtn.className = 'text-gray-400 hover:text-red-500 text-xs transition-colors';
 
-        // Evento: alternar o estado done no array, salvar e redesenhar
         checkbox.addEventListener('change', function () {
           tasks[index].done = checkbox.checked;
           saveTasks();
           renderTasks();
         });
 
-        // Evento: remover do array, salvar e redesenhar
         removeBtn.addEventListener('click', function () {
           tasks.splice(index, 1);
           saveTasks();
@@ -137,15 +175,24 @@
       }
 
       // --------------------------------------------------
-      // INICIALIZAÇÃO: renderiza as tarefas salvas ao abrir
+      // EVENTO: clique em qualquer botão de filtro
+      // Usamos delegação de eventos: um único listener no
+      // pai (filterBar) captura cliques dos filhos.
       // --------------------------------------------------
-      renderTasks();
+      filterBar.addEventListener('click', function (event) {
+        const btn = event.target.closest('.filter-btn');
+        if (!btn) return;
+        currentFilter = btn.dataset.filter;
+        renderTasks();
+      });
 
       addBtn.addEventListener('click', addTask);
 
       input.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') addTask();
       });
+
+      renderTasks();
     </script>
 
   </body>
