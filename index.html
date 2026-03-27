@@ -34,63 +34,99 @@
     </div>
 
     <script>
-      // Selecionamos os elementos do HTML que vamos usar no JS
-      const input   = document.getElementById('task-input');
-      const addBtn  = document.getElementById('add-btn');
+      const input    = document.getElementById('task-input');
+      const addBtn   = document.getElementById('add-btn');
       const taskList = document.getElementById('task-list');
 
       // --------------------------------------------------
+      // FONTE DA VERDADE: array de tarefas em memória
+      // Cada tarefa é um objeto: { text: string, done: boolean }
+      // --------------------------------------------------
+      let tasks = loadTasks();
+
+      // --------------------------------------------------
+      // FUNÇÃO: loadTasks
+      // Lê o array de tarefas salvo no localStorage.
+      // Se não existir nada ainda, retorna um array vazio.
+      // --------------------------------------------------
+      function loadTasks() {
+        const saved = localStorage.getItem('tasks');
+        return saved ? JSON.parse(saved) : [];
+      }
+
+      // --------------------------------------------------
+      // FUNÇÃO: saveTasks
+      // Converte o array `tasks` para texto JSON e salva
+      // no localStorage sob a chave 'tasks'.
+      // --------------------------------------------------
+      function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+      }
+
+      // --------------------------------------------------
+      // FUNÇÃO: renderTasks
+      // Apaga a lista visível e redesenha do zero a partir
+      // do array `tasks`. Chamada sempre que algo muda.
+      // --------------------------------------------------
+      function renderTasks() {
+        taskList.innerHTML = '';
+        tasks.forEach(function (task, index) {
+          const li = createTaskElement(task, index);
+          taskList.appendChild(li);
+        });
+      }
+
+      // --------------------------------------------------
       // FUNÇÃO: addTask
-      // Responsabilidade: ler o valor do input e criar um
-      // novo item na lista, se o texto não estiver vazio.
+      // Cria um objeto de tarefa, adiciona ao array,
+      // salva e redesenha a lista.
       // --------------------------------------------------
       function addTask() {
         const text = input.value.trim();
+        if (text === '') return;
 
-        if (text === '') return; // Interrompe se estiver vazio
+        tasks.push({ text: text, done: false });
+        saveTasks();
+        renderTasks();
 
-        const li = createTaskElement(text);
-        taskList.appendChild(li);
-
-        input.value = ''; // Limpa o campo após adicionar
-        input.focus();    // Devolve o foco pro input
+        input.value = '';
+        input.focus();
       }
 
       // --------------------------------------------------
       // FUNÇÃO: createTaskElement
-      // Responsabilidade: construir e retornar o elemento
-      // <li> completo de uma tarefa (checkbox + texto + botão).
-      // Recebe: text (string) — o texto da tarefa
-      // Retorna: o elemento <li> pronto para ser inserido
+      // Constrói o <li> de uma tarefa usando os dados do
+      // objeto `task` e seu `index` dentro do array.
       // --------------------------------------------------
-      function createTaskElement(text) {
+      function createTaskElement(task, index) {
         const li = document.createElement('li');
         li.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50';
 
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
+        checkbox.checked = task.done;
         checkbox.className = 'w-4 h-4 accent-blue-500';
 
         const span = document.createElement('span');
-        span.textContent = text;
-        span.className = 'text-sm text-gray-700 flex-1';
+        span.textContent = task.text;
+        span.className = 'text-sm flex-1 ' + (task.done ? 'line-through text-gray-400' : 'text-gray-700');
 
         const removeBtn = document.createElement('button');
         removeBtn.textContent = 'Remover';
         removeBtn.className = 'text-gray-400 hover:text-red-500 text-xs transition-colors';
 
-        // Evento: marcar/desmarcar como concluída
+        // Evento: alternar o estado done no array, salvar e redesenhar
         checkbox.addEventListener('change', function () {
-          if (checkbox.checked) {
-            span.classList.add('line-through', 'text-gray-400');
-          } else {
-            span.classList.remove('line-through', 'text-gray-400');
-          }
+          tasks[index].done = checkbox.checked;
+          saveTasks();
+          renderTasks();
         });
 
-        // Evento: remover a tarefa da lista
+        // Evento: remover do array, salvar e redesenhar
         removeBtn.addEventListener('click', function () {
-          li.remove();
+          tasks.splice(index, 1);
+          saveTasks();
+          renderTasks();
         });
 
         li.appendChild(checkbox);
@@ -101,17 +137,14 @@
       }
 
       // --------------------------------------------------
-      // EVENTOS: o que dispara as ações
+      // INICIALIZAÇÃO: renderiza as tarefas salvas ao abrir
       // --------------------------------------------------
+      renderTasks();
 
-      // Clique no botão "Adicionar"
       addBtn.addEventListener('click', addTask);
 
-      // Pressionar Enter dentro do input
       input.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
-          addTask();
-        }
+        if (event.key === 'Enter') addTask();
       });
     </script>
 
